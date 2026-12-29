@@ -22,9 +22,18 @@ def init_logging(level, appname):
     init_stdout_logging(root_logger, stdout_level)
 
 
+class _FlacStreamHandler(logging.StreamHandler):
+    """Identify the stream handlers installed by Flac."""
+
+
 def init_stdout_logging(logger, level):
+    for previous in logger.handlers.copy():
+        if isinstance(previous, _FlacStreamHandler):
+            logger.removeHandler(previous)
+            previous.close()
+
     # always show warnings and exceptions
-    error_handler = logging.StreamHandler()
+    error_handler = _FlacStreamHandler()
     error_handler.setFormatter(logging.Formatter(LOG_STDOUT_FORMAT_STR_DEBUG))
     error_handler.setLevel(logging.WARN)
     logger.addHandler(error_handler)
@@ -32,7 +41,7 @@ def init_stdout_logging(logger, level):
     if level == 'quiet':
         return
 
-    handler = logging.StreamHandler()
+    handler = _FlacStreamHandler()
     logger.addHandler(handler)
 
     # Because we have a handler above that will show warnings and exceptions, this handler
