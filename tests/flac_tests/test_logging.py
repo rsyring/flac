@@ -38,3 +38,28 @@ class TestInitLogging:
         assert root_logger.level == logging.DEBUG
         assert app_logger.level == logging.NOTSET
         init_stdout_logging.assert_called_once_with(root_logger, 'debug')
+
+
+class TestInitStdoutLogging:
+    def test_repeated_setup(self, capsys):
+        logger = logging.Logger('example')
+        external = logging.StreamHandler()
+        external.setLevel(logging.ERROR)
+        logger.addHandler(external)
+
+        flac.logging.init_stdout_logging(logger, 'info')
+        flac.logging.init_stdout_logging(logger, 'info')
+        logger.info('started')
+        logger.warning('retry')
+
+        assert capsys.readouterr().err.splitlines() == ['started', 'WARNING - example - retry']
+        assert external in logger.handlers
+
+    def test_switch_to_quiet(self, capsys):
+        logger = logging.Logger('example')
+        flac.logging.init_stdout_logging(logger, 'debug')
+        flac.logging.init_stdout_logging(logger, 'quiet')
+        logger.info('hidden')
+        logger.warning('retry')
+
+        assert capsys.readouterr().err.splitlines() == ['WARNING - example - retry']
